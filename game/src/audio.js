@@ -30,7 +30,10 @@ CHAOS.audio = (function () {
       unlocked = true;
       firstClickAt = Date.now();
       // A short tick proves the path is live on the very first click.
-      blip(660, 0.05, 0.12);
+      // resume() is async: only blip once the context is really running,
+      // otherwise the proof tick is swallowed silently (RT L-4).
+      if (c.state === 'running') blip(660, 0.05, 0.12);
+      else c.resume().then(function () { blip(660, 0.05, 0.12); }).catch(function () {});
     }
     return true;
   }

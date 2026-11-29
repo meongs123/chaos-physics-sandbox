@@ -169,6 +169,7 @@ CHAOS.materials = (function () {
     CHAOS.particles.burst(x, y, 30, '#ff9a3c', 'spark', 320);
     CHAOS.particles.smoke(x, y, 14);
     CHAOS.particles.scorch(x, y, r * 0.55);
+    if (CHAOS.goals) CHAOS.goals.noteChain(chained.length);
     CHAOS.audio.boom(p);
     game.shake(14 + 8 * p);
     game.hitStop(20);

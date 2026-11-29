@@ -271,12 +271,41 @@ CHAOS.render = (function () {
       ctx.rect(g.x - g.w / 2, g.y - g.h / 2, g.w, g.h);
       ctx.fill(); ctx.stroke();
       ctx.globalAlpha = 1;
-      ctx.font = 'bold 15px system-ui, sans-serif';
+      ctx.font = 'bold 20px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#fff';
       ctx.fillText(g.label, g.x, g.y - g.h / 2 - 8);
       ctx.restore();
     }
+    drawGoals(ctx, game);
+  }
+
+  /** Goals HUD panel (RT H-3): % destroyed + TNT chain + tower goal, drawn
+   *  in-world at the top right so every screenshot carries it. */
+  function drawGoals(ctx, game) {
+    if (!CHAOS.goals) return;
+    var lines = CHAOS.goals.lines(game);
+    var snap = CHAOS.goals.snapshot(game);
+    var PW = 420, PH = 100, PX = W.w - PW - 14, PY = 12;
+    ctx.save();
+    ctx.fillStyle = 'rgba(10,16,30,0.72)';
+    ctx.fillRect(PX, PY, PW, PH);
+    ctx.strokeStyle = '#2b3b57'; ctx.lineWidth = 2;
+    ctx.strokeRect(PX, PY, PW, PH);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.font = 'bold 20px system-ui, sans-serif';
+    ctx.fillStyle = '#ffc93c';
+    ctx.fillText(lines[0], PX + 12, PY + 26);
+    // Progress bar under the % line.
+    ctx.fillStyle = '#2b3b57';
+    ctx.fillRect(PX + 12, PY + 34, PW - 24, 8);
+    ctx.fillStyle = '#ff5a2a';
+    ctx.fillRect(PX + 12, PY + 34, (PW - 24) * snap.destroyedPct / 100, 8);
+    ctx.fillStyle = '#ff9a3c';
+    ctx.fillText(lines[1], PX + 12, PY + 66);
+    ctx.fillStyle = '#7dff6a';
+    ctx.fillText(lines[2], PX + 12, PY + 92);
+    ctx.restore();
   }
 
   function drawPortal(ctx, mouth, color, tick) {
@@ -340,15 +369,21 @@ CHAOS.render = (function () {
     drawOverlays(ctx, game);
     drawParticles(ctx, game);
     // Objective banner, drawn in-world so screenshots carry it.
-    ctx.font = 'bold 17px system-ui, sans-serif';
+    // Truncated by measured width so it never collides with the goals
+    // panel on the right (RT H-2 / QA MINOR #8).
+    ctx.font = 'bold 20px system-ui, sans-serif';
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     var label = game.objective || '';
-    if (label.length > 58) label = label.slice(0, 58) + '…';
+    var maxBannerW = W.w - 14 - 22 - 420 - 14 - 20; // leave room for goals panel
+    while (label.length > 1 && ctx.measureText(label + '…').width > maxBannerW) {
+      label = label.slice(0, -1);
+    }
+    if (label.length < (game.objective || '').length) label += '…';
     var tw = ctx.measureText(label).width;
     ctx.fillStyle = 'rgba(10,16,30,0.72)';
-    ctx.fillRect(14, 12, tw + 22, 30);
+    ctx.fillRect(14, 12, tw + 22, 34);
     ctx.fillStyle = '#ffc93c';
-    ctx.fillText(label, 25, 33);
+    ctx.fillText(label, 25, 36);
   }
 
   return { draw: draw };

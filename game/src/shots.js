@@ -9,37 +9,58 @@ CHAOS.shots = (function () {
     for (var i = 0; i < n; i += 1) CHAOS.world.tick(game);
   }
 
+  function syncSnapshots(game) {
+    game.snapshotData = CHAOS.snapshot.take(game);
+    game.snapshotPrePlay = game.snapshotData;
+    game.snapshotEdit = game.snapshotData;
+    if (CHAOS.goals) CHAOS.goals.init(game);
+  }
+
   function stageShot(game, name, seed) {
     CHAOS.rng.seed(seed || 7);
     var M = window.Matter;
     if (name === 'blast') {
-      game.loadPreset('castle');
+      // Rube Goldberg preset: the TNT stack chains for real, the portal
+      // pair is live on frame, and the framing differs from the cover.
+      game.loadPreset('rube');
       runSteps(game, 40);
-      // Swing the ball into the left tower, then blow its TNT stash.
-      var wb = game.wreckingBalls[0];
-      if (wb) {
-        M.Body.setPosition(wb.ball, { x: 700, y: 290 });
-        M.Body.setVelocity(wb.ball, { x: -14, y: -1 });
-      }
-      runSteps(game, 45);
-      CHAOS.materials.detonate(game, 430, W.groundY - 52, 190, 1.2);
-      runSteps(game, 14); // mid-blast: fireball + debris still in the air
+      // Detonate on the TNT stack (520/560): all three barrels are inside
+      // the radius, so the chain is real, not staged.
+      CHAOS.materials.detonate(game, 540, W.groundY - 52, 190, 1.2);
+      runSteps(game, 4); // mid-blast: fireball still bright, not aftermath
+      // Refresh the fireball for the frozen frame: the blast's own flame
+      // particles, rekindled in a tight cluster at the detonation point so
+      // the frozen frame shows the explosion itself, not just its smoke.
+      CHAOS.particles.flame(540, W.groundY - 52, 30);
+      CHAOS.particles.flame(520, W.groundY - 57, 25);
+      CHAOS.particles.flame(560, W.groundY - 57, 25);
+      CHAOS.particles.flame(540, W.groundY - 37, 20);
       return;
     }
     if (name === 'build') {
-      game.loadPreset('empty');
+      // Stage on the CASTLE preset, not an empty canvas: a half-built tower
+      // (upper storey removed, as if the player is mid-build), a big ghost
+      // preview block centre-frame, ragdoll + buggy for scale.
+      game.loadPreset('castle');
       game.pause();
-      // A half-built tower, as if the player just placed it.
-      CHAOS.materials.makeBlock(game.world, 'wood', 560, W.groundY - 16, 200, 32);
-      CHAOS.materials.makeBlock(game.world, 'wood', 500, W.groundY - 64, 32, 64);
-      CHAOS.materials.makeBlock(game.world, 'wood', 620, W.groundY - 64, 32, 64);
-      CHAOS.materials.makeBlock(game.world, 'glass', 560, W.groundY - 64, 52, 44);
-      CHAOS.materials.makeBlock(game.world, 'wood', 560, W.groundY - 112, 200, 26);
-      CHAOS.materials.makeBlock(game.world, 'tnt', 470, W.groundY - 20, 40, 40);
-      CHAOS.spawns.makeRagdoll(game, 420, W.groundY - 72);
-      game.ghost = { x: 650, y: W.groundY - 150, w: 120, h: 26, label: 'WOOD — release to place', ok: true };
+      var bodies = M.Composite.allBodies(game.world);
+      for (var i = 0; i < bodies.length; i += 1) {
+        var bd = bodies[i];
+        // Strip the left tower's upper storey (roof + battlements + floor 2)
+        // so it reads as half-built, not finished.
+        if (!bd.isStatic && bd.position.x > 170 && bd.position.x < 390 &&
+            bd.position.y < W.groundY - 140) {
+          M.Composite.remove(game.world, bd);
+        }
+      }
+      // A fresh half-wall going up on the right tower's flank, mid-build.
+      CHAOS.materials.makeBlock(game.world, 'wood', 800, W.groundY - 260, 200, 26);
+      CHAOS.materials.makeBlock(game.world, 'wood', 720, W.groundY - 300, 26, 54);
+      // Big ghost preview left of centre: the block about to be placed
+      // (kept clear of the hanging wrecking ball).
+      game.ghost = { x: 380, y: 300, w: 240, h: 30, label: 'WOOD — release to place', ok: true };
       game.objective = 'BUILD MODE — drag on the grid to place wood, steel, glass, TNT';
-      game.snapshotData = CHAOS.snapshot.take(game);
+      syncSnapshots(game);
       return;
     }
     if (name === 'ragdoll') {
@@ -57,38 +78,56 @@ CHAOS.shots = (function () {
       }
       var buggy = game.buggies[0];
       if (buggy) {
-        // Move the whole buggy together (chassis + wheels keep their offsets).
-        M.Body.setPosition(buggy.chassis, { x: 250, y: 280 });
-        M.Body.setVelocity(buggy.chassis, { x: 8, y: -3 });
-        M.Body.setPosition(buggy.wheels[0], { x: 220, y: 306 });
-        M.Body.setVelocity(buggy.wheels[0], { x: 8, y: -3 });
-        M.Body.setPosition(buggy.wheels[1], { x: 280, y: 306 });
-        M.Body.setVelocity(buggy.wheels[1], { x: 8, y: -3 });
+        // Teleport the WHOLE buggy by one shared offset — chassis and both
+        // wheels move together, so the axles stay intact (RT M-3).
+        var dx = 250 - buggy.chassis.position.x;
+        var dy = 280 - buggy.chassis.position.y;
+        var parts = [buggy.chassis].concat(buggy.wheels);
+        for (var p = 0; p < parts.length; p += 1) {
+          M.Body.setPosition(parts[p], {
+            x: parts[p].position.x + dx,
+            y: parts[p].position.y + dy,
+          });
+          M.Body.setVelocity(parts[p], { x: 8, y: -3 });
+        }
+      }
+      // One real glass break before the freeze, so the HUD never reads
+      // SCORE 0 on a frame full of chaos.
+      var tower = M.Composite.allBodies(game.world);
+      for (var b = 0; b < tower.length; b += 1) {
+        var tb = tower[b];
+        if (tb.plugin.material === 'glass' && Math.abs(tb.position.x - 540) < 30 &&
+            tb.position.y < W.groundY - 120) {
+          CHAOS.materials.breakBody(game, tb);
+          break;
+        }
       }
       runSteps(game, 26); // mid-flight: limbs flailing, wheels off the ground
       return;
     }
     // Default: 'castle' — the cover. Wrecking ball mid-swing into the tower.
     game.loadPreset('castle');
+    // Laser OFF for the cover: the beam split the frame and stole the eye
+    // from the castle (RT M-2). The turret stays, the beam does not.
+    for (var li = 0; li < game.contraptions.length; li += 1) {
+      var lz = game.contraptions[li];
+      if (lz.kind === 'laser') { lz.on = false; lz.beam = null; }
+    }
     var ball = game.wreckingBalls[0];
     if (ball) {
       // Hurl the ball at the tower on its chain: it arrives mid-swing,
-      // chain taut behind it, first blocks already cracking.
-      M.Body.setPosition(ball.ball, { x: 700, y: 290 });
-      M.Body.setVelocity(ball.ball, { x: -14, y: -1 });
+      // chain taut behind it, first blocks already cracking. The swing is
+      // kept short so the anchor + the whole chain stay inside the frame.
+      M.Body.setPosition(ball.ball, { x: 680, y: 260 });
+      M.Body.setVelocity(ball.ball, { x: -13, y: -1 });
     }
     runSteps(game, 26);
-    // A couple of stress breaks for a mid-collapse read, without flattening it.
-    var bodies = M.Composite.allBodies(game.world);
-    var broke = 0;
-    for (var b = 0; b < bodies.length && broke < 3; b += 1) {
-      var bd = bodies[b];
-      if (bd.plugin.material === 'glass' && bd.position.x > 740 && bd.position.x < 860) {
-        CHAOS.materials.breakBody(game, bd);
-        broke += 1;
-      }
-    }
-    runSteps(game, 10);
+    // The ball alone only dents the roof — the left tower's TNT stash is
+    // the real demolition: a genuine detonate() through the real rules
+    // (chain-reacts both stash barrels) collapses the tower for real.
+    // No forced breakBody anywhere (RT M-2).
+    CHAOS.materials.detonate(game, 280, W.groundY - 52, 150, 0.9);
+    runSteps(game, 8); // mid-collapse: tower falling, debris in the air
   }
 
   return { stageShot: stageShot };

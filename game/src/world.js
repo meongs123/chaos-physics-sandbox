@@ -21,7 +21,8 @@ CHAOS.world = (function () {
       contraptions: [], ragdolls: [], buggies: [], wreckingBalls: [],
       ghost: null, objective: '', presetId: 'castle',
       mouseConstraint: null, mouse: null,
-      snapshotData: null, pendingBreaks: [], pendingBooms: [],
+      snapshotData: null, snapshotPrePlay: null, snapshotEdit: null,
+      pendingBreaks: [], pendingBooms: [],
       snapOn: true, lastBreakTick: -999,
     };
     CHAOS.game = game;
@@ -82,7 +83,7 @@ CHAOS.world = (function () {
       for (var i = 0; i < CHAOS.particles.list.length; i += 1) {
         if (CHAOS.particles.list[i].kind === 'popup') popups += 1;
       }
-      if (popups < 6) CHAOS.particles.popup(x, y - 20, '+' + total + (game.combo > 1 ? ' x' + game.combo : ''), '#ffc93c');
+      if (popups < 3) CHAOS.particles.popup(x, y - 20, '+' + total + (game.combo > 1 ? ' x' + game.combo : ''), '#ffc93c');
       if (window.CHAOS.ui) window.CHAOS.ui.refreshScore();
     };
     game.cullDebris = function () {
@@ -107,7 +108,11 @@ CHAOS.world = (function () {
       game.score = 0; game.combo = 1; game.tick = 0;
       game.presetId = def.id;
       def.build(game);
+      if (CHAOS.goals) CHAOS.goals.init(game);
+      // The fresh preset is both the edit state and the pre-PLAY state.
       game.snapshotData = CHAOS.snapshot.take(game);
+      game.snapshotPrePlay = game.snapshotData;
+      game.snapshotEdit = game.snapshotData;
       game.readdMouseConstraint();
       game.playing = true; // Mega Castle (and every preset) starts live.
       if (window.CHAOS.ui) window.CHAOS.ui.refreshAll();
@@ -115,21 +120,29 @@ CHAOS.world = (function () {
 
     game.play = function () {
       if (game.playing) return;
-      game.snapshotData = CHAOS.snapshot.take(game); // pre-PLAY snapshot (H1)
+      // Pre-PLAY snapshot (H1) — ONLY play() writes this slot.
+      game.snapshotPrePlay = CHAOS.snapshot.take(game);
+      game.snapshotData = game.snapshotPrePlay;
       game.playing = true;
       if (window.CHAOS.ui) window.CHAOS.ui.refreshAll();
     };
     game.pause = function () {
       if (!game.playing) return;
       game.playing = false;
-      game.snapshotData = CHAOS.snapshot.take(game); // edits saved (H1)
+      // Edits saved — but NEVER touch snapshotPrePlay (H1).
+      game.snapshotEdit = CHAOS.snapshot.take(game);
+      game.snapshotData = game.snapshotEdit;
       if (window.CHAOS.ui) window.CHAOS.ui.refreshAll();
     };
     game.togglePlay = function () { if (game.playing) game.pause(); else game.play(); };
     game.reset = function () {
-      if (!game.snapshotData) return;
-      CHAOS.snapshot.restore(game, game.snapshotData);
+      // RESET restores the pre-PLAY snapshot; fall back to the last edit
+      // snapshot only when no pre-PLAY snapshot exists yet.
+      var snap = game.snapshotPrePlay || game.snapshotEdit || game.snapshotData;
+      if (!snap) return;
+      CHAOS.snapshot.restore(game, snap);
       CHAOS.particles.clear();
+      if (CHAOS.goals) CHAOS.goals.init(game);
       game.playing = false; // back to the exact pre-PLAY edit state, paused
       game.shakeMag = 0;
       if (window.CHAOS.ui) window.CHAOS.ui.refreshAll();

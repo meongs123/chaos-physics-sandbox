@@ -126,9 +126,9 @@ CHAOS.presets = (function () {
   }
 
   var ALL = [
-    { id: 'castle', name: 'Mega Castle & Wrecking Ball', build: megaCastle },
-    { id: 'rube', name: 'Rube Goldberg Chain Reaction', build: rubeGoldberg },
-    { id: 'arena', name: 'Ragdoll Chaos Arena', build: ragdollArena },
+    { id: 'castle', name: 'Mega Castle', build: megaCastle },
+    { id: 'rube', name: 'Rube Goldberg', build: rubeGoldberg },
+    { id: 'arena', name: 'Ragdoll Arena', build: ragdollArena },
     { id: 'empty', name: 'Empty Canvas', build: emptyCanvas },
   ];
 

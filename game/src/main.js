@@ -91,7 +91,6 @@ CHAOS.main = (function () {
         ui.refreshScore();
         el('playBtn').textContent = game.playing ? '❚❚ PAUSE' : '▶ PLAY';
         el('playBtn').classList.toggle('live', game.playing);
-        el('objective').textContent = game.objective || '';
         el('preset').value = game.presetId;
         // Active states.
         var tools = document.querySelectorAll('#palette .tool');
@@ -118,7 +117,6 @@ CHAOS.main = (function () {
     buildPresetSelect(game);
 
     el('playBtn').addEventListener('click', function () { CHAOS.audio.unlock(); game.togglePlay(); });
-    el('pauseBtn').addEventListener('click', function () { CHAOS.audio.unlock(); game.pause(); });
     el('resetBtn').addEventListener('click', function () { CHAOS.audio.unlock(); game.reset(); });
     el('muteBtn').addEventListener('click', function () { CHAOS.audio.unlock(); ui.toggleMute(); });
     el('slowmo').addEventListener('click', function () {
@@ -158,6 +156,11 @@ CHAOS.main = (function () {
       audioUnlocked: function () { return CHAOS.audio.isUnlocked(); },
       bodyCount: function () { return window.Matter.Composite.allBodies(game.world).length; },
       score: function () { return game.score; },
+      goals: function () { return CHAOS.goals ? CHAOS.goals.snapshot(game) : null; },
+      pausedGrab: function () {
+        var pg = CHAOS.inputState && CHAOS.inputState.pausedGrab;
+        return pg ? (pg.body.label || 'body') : null;
+      },
       snapshotJson: function () { return JSON.stringify(CHAOS.snapshot.take(game)); },
     };
   }

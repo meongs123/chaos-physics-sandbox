@@ -12,6 +12,7 @@ CHAOS.input = (function () {
       dragStart: null, dragNow: null,
       portalFirst: null, weldFirst: null,
       mouse: null, mouseConstraint: null,
+      pausedGrab: null, // {body, parts, pointB, prevTarget, prevT, vel}
     };
     CHAOS.inputState = state;
 
@@ -26,7 +27,9 @@ CHAOS.input = (function () {
     game.mouse = mouse;
     state.mouse = mouse;
     state.mouseConstraint = mc;
-    setMouseGrab(game, state, true);
+    // Boot with the wood tool active, so the grab mask matches the tool —
+    // the grab hand must NOT be live while a build tool is selected (L-3).
+    setTool('wood');
 
     function syncMouseScale() {
       var rect = canvas.getBoundingClientRect();
@@ -64,14 +67,104 @@ CHAOS.input = (function () {
 
     function afterEdit() {
       // Edits in Pause mode are snapshotted at once (hard requirement 1).
-      if (!game.playing) game.snapshotData = CHAOS.snapshot.take(game);
+      // They go to the EDIT slot only — snapshotPrePlay is never touched.
+      if (!game.playing) {
+        game.snapshotEdit = CHAOS.snapshot.take(game);
+        game.snapshotData = game.snapshotEdit;
+      }
       if (window.CHAOS.ui) window.CHAOS.ui.refreshAll();
     }
+
+    // --- paused grab (H2 MAJOR #2): Matter's MouseConstraint.update only
+    // runs on engine beforeUpdate, so while paused the grab hand is dead.
+    // We drive the grabbed body kinematically instead: each animation frame
+    // the body (and its whole assembly) follows the mouse, and on release
+    // it keeps the tracked mouse velocity as a fling. The renderer's spring
+    // reads mc.constraint.bodyB, which we set here so it stays visible. ---
+    function grabParts(body) {
+      if (body.plugin.ragdoll) {
+        for (var i = 0; i < game.ragdolls.length; i += 1) {
+          if (game.ragdolls[i].parts.indexOf(body) >= 0) return game.ragdolls[i].parts.slice();
+        }
+      }
+      var spec = body.plugin.spec || {};
+      if (spec.kind === 'buggyChassis' || spec.kind === 'buggyWheel') {
+        for (var j = 0; j < game.buggies.length; j += 1) {
+          var bg = game.buggies[j];
+          if (bg.chassis === body || bg.wheels.indexOf(body) >= 0) {
+            return [bg.chassis].concat(bg.wheels);
+          }
+        }
+      }
+      return [body];
+    }
+
+    function startPausedGrab(body, p) {
+      var parts = grabParts(body);
+      mc.constraint.bodyB = body;
+      mc.constraint.pointB = { x: p.x - body.position.x, y: p.y - body.position.y };
+      state.pausedGrab = {
+        body: body, parts: parts,
+        pointB: { x: p.x - body.position.x, y: p.y - body.position.y },
+        prevTarget: { x: body.position.x, y: body.position.y },
+        prevT: performance.now(), vel: { x: 0, y: 0 },
+      };
+    }
+
+    function releasePausedGrab(fling) {
+      var g = state.pausedGrab;
+      state.pausedGrab = null;
+      if (!g) return;
+      if (mc.constraint) mc.constraint.bodyB = null;
+      if (fling && !game.playing) {
+        for (var i = 0; i < g.parts.length; i += 1) {
+          M.Body.setVelocity(g.parts[i], { x: g.vel.x, y: g.vel.y });
+        }
+      }
+    }
+
+    // Kinematic follow loop: runs even while paused (the world loop draws
+    // every frame but only steps physics while playing).
+    (function pausedLoop() {
+      requestAnimationFrame(pausedLoop);
+      var g = state.pausedGrab;
+      if (!g) return;
+      if (game.playing) { state.pausedGrab = null; return; } // engine owns it now
+      var now = performance.now();
+      var mp = mouse.position; // world coords (Mouse scale/offset applied)
+      var tx = mp.x - g.pointB.x, ty = mp.y - g.pointB.y;
+      var dt = Math.max(1, now - g.prevT) / 1000;
+      var moved = Math.abs(tx - g.prevTarget.x) + Math.abs(ty - g.prevTarget.y);
+      if (moved > 0.01) {
+        var vx = (tx - g.prevTarget.x) / dt, vy = (ty - g.prevTarget.y) / dt;
+        var sp = Math.hypot(vx, vy), MAXV = 45;
+        if (sp > MAXV) { vx = vx * MAXV / sp; vy = vy * MAXV / sp; }
+        g.vel = { x: vx, y: vy };
+      } else {
+        // Mouse held still: keep the last fling speed, decaying slowly, so
+        // releasing after a short hold still throws the body (H2 fling).
+        var decay = Math.exp(-dt / 0.25);
+        g.vel = { x: g.vel.x * decay, y: g.vel.y * decay };
+      }
+      var dx = tx - g.body.position.x, dy = ty - g.body.position.y;
+      for (var i = 0; i < g.parts.length; i += 1) {
+        var part = g.parts[i];
+        M.Body.setPosition(part, { x: part.position.x + dx, y: part.position.y + dy });
+      }
+      g.prevTarget = { x: tx, y: ty };
+      g.prevT = now;
+    })();
 
     canvas.addEventListener('pointerdown', function (e) {
       CHAOS.audio.unlock();
       var p = worldPos(e);
       if (p.x < 0 || p.x > W.w || p.y < 0 || p.y > W.h) return;
+      // Paused + Grab Hand selected: our kinematic grab (Fix 2). Static
+      // bodies (laser turret, ground) fall through to the toggle below.
+      if (!game.playing && state.tool === 'select') {
+        var gb = bodyAt(p, 60);
+        if (gb && !gb.isStatic) { startPausedGrab(gb, p); return; }
+      }
       var tool = state.tool; // one active selection: palette tool or dock action
       if (tool === 'wood' || tool === 'steel' || tool === 'glass' || tool === 'tnt') {
         state.dragStart = { x: snap(p.x), y: snap(p.y) };
@@ -156,6 +249,7 @@ CHAOS.input = (function () {
 
     canvas.addEventListener('pointerup', function (e) {
       CHAOS.audio.unlock();
+      if (state.pausedGrab) { releasePausedGrab(true); return; }
       if (!state.dragStart) return;
       var p = worldPos(e);
       var x1 = state.dragStart.x, y1 = state.dragStart.y;
@@ -169,6 +263,7 @@ CHAOS.input = (function () {
     });
 
     canvas.addEventListener('pointerleave', function () {
+      if (state.pausedGrab) releasePausedGrab(true);
       state.dragStart = null; state.dragNow = null; game.ghost = null;
     });
 
