@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CHAOS Physics Sandbox — Build it. Smash it.</title>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<header id="hud">
+  <div class="brand">CHAOS<br><span>PHYSICS SANDBOX</span></div>
+  <div class="sim">
+    <button id="playBtn" class="hudBtn play live">❚❚ PAUSE</button>
+    <button id="pauseBtn" class="hudBtn">❚❚ PAUSE</button>
+    <button id="resetBtn" class="hudBtn">↻ RESET</button>
+  </div>
+  <div class="sliders">
+    <button id="slowmo" class="hudBtn small" title="Bullet-time 0.25x">◷ SLOW-MO</button>
+    <label class="slider">TIME <input id="timeRange" type="range" min="0.1" max="1.5" step="0.05" value="1"><span id="timeVal">1.00x</span></label>
+    <label class="slider">GRAVITY <input id="gravRange" type="range" min="-1" max="2.5" step="0.1" value="1"><span id="gravVal">+1.0G</span></label>
+  </div>
+  <div class="right">
+    <label class="preset">PRESET
+      <select id="preset"></select>
+    </label>
+    <button id="muteBtn" class="hudBtn small">🔊 SOUND</button>
+    <div id="score">SCORE 0</div>
+  </div>
+</header>
+<main>
+  <aside id="palette" aria-label="Tool palette"></aside>
+  <section id="stageWrap">
+    <canvas id="stage" aria-label="CHAOS Physics Sandbox: build with the palette, grab with the mouse, smash the castle"></canvas>
+    <div id="objective"></div>
+  </section>
+</main>
+<footer id="dock" aria-label="Bottom toolbar"></footer>
+<p id="status" role="status" aria-live="polite"></p>
+<script src="./vendor/matter.min.js"></script>
+<script src="./src/config.js"></script>
+<script src="./src/rng.js"></script>
+<script src="./src/audio.js"></script>
+<script src="./src/particles.js"></script>
+<script src="./src/materials.js"></script>
+<script src="./src/contraptions.js"></script>
+<script src="./src/spawns.js"></script>
+<script src="./src/presets.js"></script>
+<script src="./src/snapshot.js"></script>
+<script src="./src/render.js"></script>
+<script src="./src/world.js"></script>
+<script src="./src/input.js"></script>
+<script src="./src/shots.js"></script>
+<script src="./src/main.js"></script>
+</body>
+</html>
