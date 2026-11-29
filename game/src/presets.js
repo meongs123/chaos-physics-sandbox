@@ -70,7 +70,7 @@ CHAOS.presets = (function () {
     sp.makeWreckingBall(game, 560, 60, 240);
     // A buggy parked at the gate, on open ground.
     sp.makeBuggy(game, 70, W.groundY - 23);
-    game.objective = 'SMASH THE CASTLE — swing the wrecking ball, chain the TNT, topple both towers';
+    game.objective = 'SMASH THE CASTLE — wrecking ball + TNT';
   }
 
   function rubeGoldberg(game) {
@@ -93,7 +93,7 @@ CHAOS.presets = (function () {
     mats.makeBall(game.world, 'steel', 620, 200, 18);
     sp.makeRagdoll(game, 880, W.groundY - 72);
     sp.makeWreckingBall(game, 150, 60, 200);
-    game.objective = 'CHAIN REACTION — tip the dominoes, ride the portal, blow the TNT stack';
+    game.objective = 'CHAIN REACTION — portals, dominoes, TNT';
   }
 
   function ragdollArena(game) {
@@ -117,12 +117,12 @@ CHAOS.presets = (function () {
     sp.makeRagdoll(game, 900, W.groundY - 72);
     sp.makeRagdoll(game, 540, W.groundY - 288);
     sp.makeWreckingBall(game, 100, 60, 190);
-    game.objective = 'RAGDOLL CHAOS — bounce the dummies, race the buggies, dodge the hammer';
+    game.objective = 'RAGDOLL CHAOS — bounce, race, dodge';
   }
 
   function emptyCanvas(game) {
     ground(game);
-    game.objective = 'EMPTY CANVAS — build anything, then press PLAY and break it';
+    game.objective = 'EMPTY CANVAS — build it, then break it';
   }
 
   var ALL = [

@@ -28,13 +28,11 @@ CHAOS.shots = (function () {
       // the radius, so the chain is real, not staged.
       CHAOS.materials.detonate(game, 540, W.groundY - 52, 190, 1.2);
       runSteps(game, 4); // mid-blast: fireball still bright, not aftermath
-      // Refresh the fireball for the frozen frame: the blast's own flame
-      // particles, rekindled in a tight cluster at the detonation point so
-      // the frozen frame shows the explosion itself, not just its smoke.
-      CHAOS.particles.flame(540, W.groundY - 52, 30);
-      CHAOS.particles.flame(520, W.groundY - 57, 25);
-      CHAOS.particles.flame(560, W.groundY - 57, 25);
-      CHAOS.particles.flame(540, W.groundY - 37, 20);
+      // One large-tier fireball (RT N-1): the old flame() refresh was only
+      // 3-8 px blobs that drowned in smoke. fireball() lays a dense bright
+      // core (~120 px radius) plus a plume climbing ~260 px, so the frozen
+      // frame shows a real ball of fire that also fills the empty top half.
+      CHAOS.particles.fireball(540, W.groundY - 52, 120);
       return;
     }
     if (name === 'build') {
@@ -56,10 +54,12 @@ CHAOS.shots = (function () {
       // A fresh half-wall going up on the right tower's flank, mid-build.
       CHAOS.materials.makeBlock(game.world, 'wood', 800, W.groundY - 260, 200, 26);
       CHAOS.materials.makeBlock(game.world, 'wood', 720, W.groundY - 300, 26, 54);
-      // Big ghost preview left of centre: the block about to be placed
-      // (kept clear of the hanging wrecking ball).
-      game.ghost = { x: 380, y: 300, w: 240, h: 30, label: 'WOOD — release to place', ok: true };
-      game.objective = 'BUILD MODE — drag on the grid to place wood, steel, glass, TNT';
+      // Big ghost preview resting ON the stripped left tower (RT N-2): its
+      // floor-1 top is y=groundY-124, so the ghost bottom sits exactly on
+      // it — the block about to be placed, not floating mid-air.
+      // (Kept clear of the hanging wrecking ball at x~560.)
+      game.ghost = { x: 280, y: W.groundY - 139, w: 240, h: 30, label: 'WOOD — release to place', ok: true };
+      game.objective = 'BUILD MODE — drag to place blocks';
       syncSnapshots(game);
       return;
     }

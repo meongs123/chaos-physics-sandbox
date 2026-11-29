@@ -41,7 +41,7 @@ main { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 0
   background: #16213a; border-right: 2px solid #2b3b57; padding: 10px 8px 16px;
   overflow-y: auto;
 }
-.cat { font-size: 14px; font-weight: 900; letter-spacing: 2px; color: #8fa3c0; margin: 6px 4px 6px; }
+.cat { font-size: 18px; font-weight: 900; letter-spacing: 2px; color: #8fa3c0; margin: 6px 4px 6px; }
 .catGrid { display: grid; grid-template-columns: 1fr; gap: 4px; }
 .tool {
   font: inherit; color: #e8f1ff; background: #1d2733; border: 2px solid #3d4f63;
@@ -68,7 +68,7 @@ main { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 0
 .dockBtn.active { border-color: #38e1ff; background: #0e2a3a; }
 .dockBtn .lbl { font-size: 20px; font-weight: 800; letter-spacing: 1px; }
 .dockBtn .key {
-  font-size: 14px; font-weight: 800; color: #0f172a; background: #38e1ff;
+  font-size: 18px; font-weight: 800; color: #0f172a; background: #38e1ff;
   border-radius: 4px; padding: 1px 6px;
 }
 #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
