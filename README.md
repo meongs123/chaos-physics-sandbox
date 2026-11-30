@@ -1,5 +1,8 @@
 # CHAOS Physics Sandbox
 
+[![make.fun · best-physics-sandbox-game-20261129-0300](https://make.fun/badge/best-physics-sandbox-game-20261129-0300.svg)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300?utm_source=github&utm_medium=readme&utm_campaign=best-physics-sandbox-game-20261129-0300)
+[![rank](https://make.fun/badge/best-physics-sandbox-game-20261129-0300/meongs123/chaos-physics-sandbox/rank.svg)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-physics-sandbox-game-20261129-0300)
+[![reward](https://make.fun/badge/best-physics-sandbox-game-20261129-0300/meongs123/chaos-physics-sandbox/reward.svg)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300?utm_source=github&utm_medium=readme&utm_campaign=best-physics-sandbox-game-20261129-0300)
 [![make.fun entry — meongs123/chaos-physics-sandbox](https://img.shields.io/badge/make.fun-meongs123%2Fchaos--physics--sandbox-38e1ff)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300)
 
 **Build it. Smash it.** A 2D physics & destruction sandbox for the
